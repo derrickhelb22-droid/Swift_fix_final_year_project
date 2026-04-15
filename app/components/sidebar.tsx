@@ -11,10 +11,12 @@ import {
   BarChart3, 
   Calendar,
   HelpCircle,
-  LogOut
+  Power
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
+import LogoutModal from './logout-modal'
 
 interface SidebarProps {
   isOpen: boolean
@@ -33,6 +35,7 @@ const navigation = [
 
 export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
   const pathname = usePathname()
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false)
 
   return (
     <>
@@ -46,16 +49,16 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
       
       <aside className={`
         fixed lg:sticky top-0 left-0 z-40
-        w-64 h-screen bg-white border-r border-gray-200
+        w-64 h-screen bg-card border-r border-border
         transform transition-transform duration-200 ease-in-out
         ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
         <div className="flex flex-col h-full">
-          <div className="p-6 border-b border-gray-200">
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
-              SwiftFix
+          <div className="p-6 border-b border-border">
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              My Local Pro
             </h1>
-            <p className="text-xs text-gray-500 mt-1">Service Provider Platform</p>
+            <p className="text-xs text-muted-foreground mt-1">Service Provider Platform</p>
           </div>
           
           <nav className="flex-1 p-4 space-y-1">
@@ -70,8 +73,8 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                   className={`
                     flex items-center gap-3 px-3 py-2 rounded-lg transition-colors
                     ${isActive 
-                      ? 'bg-blue-50 text-blue-600' 
-                      : 'text-gray-700 hover:bg-gray-100'
+                      ? 'bg-primary/10 text-primary' 
+                      : 'text-foreground hover:bg-muted'
                     }
                   `}
                 >
@@ -82,18 +85,26 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
             })}
           </nav>
           
-          <div className="p-4 border-t border-gray-200 space-y-2">
-            <button className="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 w-full transition-colors">
+          <div className="p-4 border-t border-border space-y-2">
+            <button className="flex items-center gap-3 px-3 py-2 rounded-lg text-foreground hover:bg-muted w-full transition-colors">
               <HelpCircle className="w-5 h-5" />
               <span className="text-sm font-medium">Help & Support</span>
             </button>
-            <button className="flex items-center gap-3 px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 w-full transition-colors">
-              <LogOut className="w-5 h-5" />
+            <button 
+              onClick={() => setIsLogoutModalOpen(true)}
+              className="flex items-center gap-3 px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 w-full transition-colors"
+            >
+              <Power className="w-5 h-5" />
               <span className="text-sm font-medium">Logout</span>
             </button>
           </div>
         </div>
       </aside>
+      
+      <LogoutModal 
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+      />
     </>
   )
 }

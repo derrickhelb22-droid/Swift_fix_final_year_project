@@ -23,6 +23,16 @@ module.exports = {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',
         },
+        orange: {
+          50: 'hsl(var(--orange-50))',
+          100: 'hsl(var(--orange-100))',
+          200: 'hsl(var(--orange-200))',
+          300: 'hsl(var(--orange-300))',
+          400: 'hsl(var(--orange-400))',
+          600: 'hsl(var(--orange-600))',
+          700: 'hsl(var(--orange-700))',
+          800: 'hsl(var(--orange-800))',
+        },
       },
       borderRadius: {
         lg: 'var(--radius)',

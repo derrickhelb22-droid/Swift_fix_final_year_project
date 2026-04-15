@@ -5,6 +5,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Mail, ArrowRight, ArrowLeft, CheckCircle } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -23,87 +26,87 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-white via-primary/10 to-primary/20 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <Link href="/login" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 transition-colors">
+        <Link href="/login" className="inline-flex items-center gap-2 text-primary hover:text-primary mb-6 transition-colors font-medium">
           <ArrowLeft className="w-4 h-4" />
           Back to login
         </Link>
 
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden animate-fade-in">
-          <div className="p-8">
+        <Card className="animate-fade-in overflow-hidden border-2 border-primary/20 shadow-2xl">
+          <div className="p-8 bg-gradient-to-b from-white to-primary/10">
             {!isSubmitted ? (
               <>
                 <div className="text-center mb-6">
-                  <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
-                    <Mail className="w-8 h-8 text-blue-600" />
+                  <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary/10 to-primary/20 rounded-full mb-4">
+                    <Mail className="w-8 h-8 text-primary" />
                   </div>
-                  <h2 className="text-2xl font-semibold text-gray-900">Forgot password?</h2>
-                  <p className="text-gray-600 mt-2 text-sm">
+                  <h2 className="text-2xl font-bold text-gray-900">Forgot password?</h2>
+                  <p className="text-primary font-medium mt-2 text-sm">
                     No worries! Enter your email and we'll send you a reset link.
                   </p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-bold text-gray-800 mb-2">
                       Email Address
                     </label>
-                    <input
+                    <Input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                      placeholder="david@swiftfix.com"
+                      className="border-2 border-primary/30 focus:border-primary focus:ring-primary"
+                      placeholder="david@mylocalpro.com"
                       required
                     />
                   </div>
 
-                  <button
+                  <Button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="w-full bg-gradient-to-r from-primary to-primary/90 hover:brightness-90 text-white font-bold transform hover:scale-105 transition-all shadow-lg"
                   >
                     {isLoading ? (
                       <>
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
                         Sending...
                       </>
                     ) : (
                       <>
                         Send Reset Link
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-4 h-4 ml-2" />
                       </>
                     )}
-                  </button>
+                  </Button>
                 </form>
               </>
             ) : (
               <div className="text-center">
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
-                  <CheckCircle className="w-8 h-8 text-green-600" />
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary/10 to-primary/20 rounded-full mb-4">
+                  <CheckCircle className="w-8 h-8 text-primary" />
                 </div>
-                <h2 className="text-2xl font-semibold text-gray-900">Check your email</h2>
-                <p className="text-gray-600 mt-2 text-sm">
+                <h2 className="text-2xl font-bold text-gray-900">Check your email</h2>
+                <p className="text-gray-700 font-medium mt-2 text-sm">
                   We've sent a password reset link to <br />
-                  <strong className="text-gray-900">{email}</strong>
+                  <strong className="text-primary">{email}</strong>
                 </p>
                 <Link
                   href="/login"
-                  className="inline-block w-full mt-6 bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 transition-all text-center"
+                  className="inline-block w-full mt-6 bg-primary/90 text-white py-3 rounded-lg font-bold hover:brightness-90 transition-all text-center shadow-lg"
                 >
                   Return to Login
                 </Link>
                 <button
                   onClick={() => setIsSubmitted(false)}
-                  className="mt-4 text-sm text-blue-600 hover:text-blue-700"
+                  className="mt-4 text-sm text-primary hover:text-primary transition-colors font-medium"
                 >
                   Didn't receive the email? Try again
                 </button>
               </div>
             )}
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   )

@@ -2,85 +2,100 @@
 // components/ServiceOrder.tsx
 'use client'
 
-import { ChevronDown, Plus, Printer, Download, MoreVertical } from 'lucide-react'
-import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import Link from 'next/link'
 
-interface OrderItem {
+export interface OrderItem {
   id: string
   title: string
-  amount: number
-  status: 'pending' | 'in-progress' | 'completed'
+  amount: string
+  status: 'pending' | 'upcoming' | 'in_progress' | 'completed' | 'cancelled'
   date: string
 }
 
-const recentOrders: OrderItem[] = [
-  { id: 'SRV-001', title: 'Brake System Issue', amount: 240.00, status: 'in-progress', date: '2024-12-07' },
-  { id: 'SRV-002', title: 'Engine Overheating', amount: 240.00, status: 'pending', date: '2024-12-06' },
-  { id: 'SRV-003', title: 'Cooling System Repair', amount: 320.00, status: 'completed', date: '2024-12-05' },
-]
+interface ServiceOrderProps {
+  orders?: OrderItem[]
+}
 
-export default function ServiceOrder() {
-  const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null)
-  
+export default function ServiceOrder({ orders }: ServiceOrderProps) {
+  const displayOrders = orders || []
+
   const getStatusColor = (status: string) => {
     switch(status) {
       case 'completed': return 'bg-green-100 text-green-700'
-      case 'in-progress': return 'bg-blue-100 text-blue-700'
-      default: return 'bg-yellow-100 text-yellow-700'
+      case 'in_progress': return 'bg-blue-100 text-[#3B82F6]'
+      case 'upcoming': return 'bg-[#EFF6FF] text-[#2563EB]'
+      case 'cancelled': return 'bg-red-100 text-red-700'
+      default: return 'bg-amber-100 text-amber-700'
     }
   }
   
   const getStatusText = (status: string) => {
     switch(status) {
       case 'completed': return 'Completed'
-      case 'in-progress': return 'In Progress'
+      case 'in_progress': return 'In Progress'
+      case 'upcoming': return 'Upcoming'
+      case 'cancelled': return 'Cancelled'
       default: return 'Pending'
     }
   }
   
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden animate-fade-in">
-      <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+    <Card className="overflow-hidden animate-fade-in border-none shadow-sm bg-white">
+      <div className="p-6 border-b border-gray-100 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">Recent Service Orders</h2>
           <p className="text-sm text-gray-500 mt-1">Manage and track service requests</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
-          <Plus className="w-4 h-4" />
-          New Order
-        </button>
+        <Link href="/dashboard/service_provider/jobs">
+          <button className="flex items-center gap-2 px-4 py-2 bg-[#3B82F6] text-white rounded-lg hover:bg-[#2563EB] transition-colors text-sm font-bold">
+            <Plus className="w-4 h-4" />
+            New Order
+          </button>
+        </Link>
       </div>
       
-      <div className="divide-y divide-gray-100">
-        {recentOrders.map((order) => (
-          <div key={order.id} className="p-6 hover:bg-gray-50 transition-colors">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-2">
-                  <h3 className="font-semibold text-gray-900">{order.title}</h3>
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
-                    {getStatusText(order.status)}
-                  </span>
+      <div className="divide-y divide-gray-50">
+        {displayOrders.length === 0 ? (
+          <div className="p-12 text-center text-gray-400 text-sm italic">
+            No recent orders found.
+          </div>
+        ) : (
+          displayOrders.map((order) => (
+            <div key={order.id} className="p-6 hover:bg-gray-50 transition-colors">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="font-semibold text-gray-900">{order.title}</h3>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${getStatusColor(order.status)}`}>
+                      {getStatusText(order.status)}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-400 font-medium">Order #{order.id.slice(0, 8)}</p>
+                  <p className="text-sm text-gray-500 mt-1 font-medium">{order.date}</p>
                 </div>
-                <p className="text-sm text-gray-500">Order #{order.id}</p>
-                <p className="text-sm text-gray-500 mt-1">{order.date}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-xl font-bold text-gray-900">${order.amount.toFixed(2)}</p>
-                <button className="mt-2 text-blue-600 text-sm hover:text-blue-700 font-medium">
-                  View Details →
-                </button>
+                <div className="text-right">
+                  <p className="text-xl font-bold text-gray-900">{order.amount}</p>
+                  <Link href={`/dashboard/service_provider/jobs`}>
+                    <button className="mt-2 text-[#3B82F6] text-sm hover:text-[#2563EB] font-bold transition-colors">
+                      View Details →
+                    </button>
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
       
-      <div className="p-4 border-t border-gray-200 bg-gray-50">
-        <button className="w-full text-center text-sm text-blue-600 hover:text-blue-700 font-medium">
-          View All Orders
-        </button>
-      </div>
-    </div>
+      {displayOrders.length > 0 && (
+        <div className="p-4 border-t border-gray-100 bg-gray-50/30">
+          <Link href="/dashboard/service_provider/jobs" className="block w-full text-center text-sm text-[#3B82F6] hover:text-[#2563EB] font-medium transition-colors">
+            View All Orders
+          </Link>
+        </div>
+      )}
+    </Card>
   )
 }

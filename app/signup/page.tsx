@@ -1,26 +1,31 @@
-
 // app/signup/page.tsx
 'use client'
 
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { 
-  Mail, Lock, Eye, EyeOff, ArrowRight, Wrench, 
-  User, Briefcase, Phone, CheckCircle, XCircle 
+import {
+  Mail, Lock, Eye, EyeOff, ArrowRight, Wrench,
+  User, Briefcase, CheckCircle, XCircle, Users
 } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { signup } from '@/app/auth/actions'
 
 export default function SignupPage() {
   const router = useRouter()
+  const [step, setStep] = useState(0) // 0: Choose role, 1: Fill form
+  const [userType, setUserType] = useState<'provider' | 'customer' | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [passwordStrength, setPasswordStrength] = useState(0)
+  const [registerError, setRegisterError] = useState<string | null>(null)
+  
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
-    phone: '',
-    role: 'technician',
     password: '',
     confirmPassword: '',
     agreeTerms: false
@@ -43,9 +48,9 @@ export default function SignupPage() {
   }
 
   const getStrengthColor = () => {
-    if (passwordStrength <= 2) return 'bg-red-500'
-    if (passwordStrength <= 3) return 'bg-yellow-500'
-    return 'bg-green-500'
+    if (passwordStrength <= 2) return 'bg-red-600'
+    if (passwordStrength <= 3) return 'bg-amber-500'
+    return 'bg-[#3B82F6]'
   }
 
   const getStrengthText = () => {
@@ -56,272 +61,339 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+    setRegisterError(null)
+
     if (formData.password !== formData.confirmPassword) {
-      alert("Passwords don't match")
+      setRegisterError("Passwords don't match")
       return
     }
-    
+
     if (!formData.agreeTerms) {
-      alert("Please agree to the terms and conditions")
+      setRegisterError('Please agree to the terms and conditions')
       return
     }
-    
+
     setIsLoading(true)
-    
-    // Simulate API call
-    setTimeout(() => {
+
+    try {
+      if (userType === 'provider') {
+        // Delay account creation for providers until onboarding is complete
+        const pendingData = {
+          email: formData.email,
+          password: formData.password,
+          fullName: formData.fullName
+        }
+        sessionStorage.setItem('_pending_provider_signup', JSON.stringify(pendingData))
+        router.push('/onboarding/provider')
+        return
+      }
+
+      const formDataToSend = new FormData()
+      formDataToSend.append('email', formData.email)
+      formDataToSend.append('password', formData.password)
+      formDataToSend.append('full_name', formData.fullName)
+      // Customer role
+      formDataToSend.append('user_type', 'customer')
+
+      const result = await signup(formDataToSend)
+
+      if (result?.error) {
+        setRegisterError(result.error)
+      } else if (result?.success) {
+        router.push('/login?message=Check your email to confirm your account')
+      } else {
+        setRegisterError('Registration failed. Please try again.')
+      }
+    } catch (error) {
+      console.error('Signup error:', error)
+      setRegisterError('An error occurred during registration')
+    } finally {
       setIsLoading(false)
-      router.push('/login')
-    }, 1500)
+    }
+  }
+
+  const handleRoleSelect = (role: 'provider' | 'customer') => {
+    setUserType(role)
+    setStep(1)
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-white flex items-center justify-center p-4">
+      <div className="w-full max-w-xl">
         {/* Logo and Header */}
-        <div className="text-center mb-6 animate-fade-in">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl shadow-lg mb-3">
-            <Wrench className="w-7 h-7 text-white" />
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-[#3B82F6] rounded-full mb-3 shadow-md shadow-[#3B82F6]/20">
+            <span className="text-white tracking-wider font-bold text-lg">MLP</span>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">SwiftFix</h1>
-          <p className="text-gray-600 text-sm mt-1">Create your account</p>
+          <h1 className="text-xl font-semibold text-gray-900">My Local Pro</h1>
+          <p className="text-xs font-normal text-gray-500 mt-1">Service Provider Platform</p>
         </div>
 
-        {/* Signup Card */}
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden animate-fade-in">
-          <div className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Full Name */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-sm"
-                    placeholder="John Doe"
-                    required
-                  />
-                </div>
+        {/* Main Card */}
+        <Card className="overflow-hidden border-0 shadow-[0_10px_25px_rgba(0,0,0,0.08)]" style={{ borderRadius: '12px' }}>
+          {step === 0 ? (
+            // STEP 1: Choose Role
+            <div className="p-12">
+              <div className="text-center mb-8">
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">How would you like to join?</h2>
+                <p className="text-sm text-gray-500">Choose your role to get started</p>
               </div>
 
-              {/* Email */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-sm"
-                    placeholder="john@example.com"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Phone Number */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Phone Number
-                </label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-sm"
-                    placeholder="+1 (555) 000-0000"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Role Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Role
-                </label>
-                <div className="relative">
-                  <Briefcase className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <select
-                    value={formData.role}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-sm appearance-none bg-white"
-                  >
-                    <option value="technician">Technician</option>
-                    <option value="senior_engineer">Senior Engineer</option>
-                    <option value="service_manager">Service Manager</option>
-                    <option value="shop_owner">Shop Owner</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={formData.password}
-                    onChange={handlePasswordChange}
-                    className="w-full pl-9 pr-10 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-sm"
-                    placeholder="Create a password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                
-                {/* Password Strength Indicator */}
-                {formData.password && (
-                  <div className="mt-2 space-y-1">
-                    <div className="flex gap-1">
-                      <div className={`h-1 flex-1 rounded-full ${passwordStrength >= 1 ? getStrengthColor() : 'bg-gray-200'}`} />
-                      <div className={`h-1 flex-1 rounded-full ${passwordStrength >= 2 ? getStrengthColor() : 'bg-gray-200'}`} />
-                      <div className={`h-1 flex-1 rounded-full ${passwordStrength >= 3 ? getStrengthColor() : 'bg-gray-200'}`} />
-                      <div className={`h-1 flex-1 rounded-full ${passwordStrength >= 4 ? getStrengthColor() : 'bg-gray-200'}`} />
-                      <div className={`h-1 flex-1 rounded-full ${passwordStrength >= 5 ? getStrengthColor() : 'bg-gray-200'}`} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Service Provider Option */}
+                <button
+                  onClick={() => handleRoleSelect('provider')}
+                  className="p-6 border border-gray-200 rounded-xl hover:border-[#93C5FD] hover:bg-[#EFF6FF] transition-all duration-300 text-left group flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between mb-4 w-full">
+                    <div className="w-12 h-12 bg-gradient-to-br from-[#60A5FA] to-[#3B82F6] rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
+                      <Briefcase className="w-6 h-6 text-white" />
                     </div>
-                    <p className={`text-xs ${passwordStrength <= 2 ? 'text-red-500' : passwordStrength <= 3 ? 'text-yellow-500' : 'text-green-500'}`}>
-                      Password strength: {getStrengthText()}
-                    </p>
+                    <ArrowRight className="text-[#3B82F6] opacity-0 group-hover:opacity-100 transition-opacity font-bold text-xl" />
                   </div>
-                )}
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">Service Provider</h3>
+                    <p className="text-[#2563EB] text-sm mb-4 font-medium">Offer your services and grow your business</p>
+                    <ul className="space-y-2 text-xs text-gray-600">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-[#3B82F6] flex-shrink-0 font-bold" />
+                        Professional profile
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-[#3B82F6] flex-shrink-0 font-bold" />
+                        Take on jobs & earn
+                      </li>
+                    </ul>
+                  </div>
+                </button>
+
+                {/* Client Option */}
+                <button
+                  onClick={() => handleRoleSelect('customer')}
+                  className="p-6 border border-gray-200 rounded-xl hover:border-[#93C5FD] hover:bg-[#EFF6FF] transition-all duration-300 text-left group flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between mb-4 w-full">
+                    <div className="w-12 h-12 bg-gradient-to-br from-[#60A5FA] to-[#3B82F6] rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
+                      <Users className="w-6 h-6 text-white" />
+                    </div>
+                    <ArrowRight className="text-[#3B82F6] opacity-0 group-hover:opacity-100 transition-opacity font-bold text-xl" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">Client</h3>
+                    <p className="text-[#2563EB] text-sm mb-4 font-medium">Find and hire service professionals</p>
+                    <ul className="space-y-2 text-xs text-gray-600">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-[#3B82F6] flex-shrink-0 font-bold" />
+                        Browse service providers
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-[#3B82F6] flex-shrink-0 font-bold" />
+                        Easy booking & payment
+                      </li>
+                    </ul>
+                  </div>
+                </button>
               </div>
 
-              {/* Confirm Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type={showConfirmPassword ? "text" : "password"}
-                    value={formData.confirmPassword}
-                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                    className="w-full pl-9 pr-10 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-sm"
-                    placeholder="Confirm your password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+              <p className="text-center text-sm text-gray-600 mt-8">
+                Already have an account?{' '}
+                <Link href="/login" className="text-[#3B82F6] hover:text-[#2563EB] font-bold transition-colors">
+                  Sign in
+                </Link>
+              </p>
+            </div>
+          ) : (
+            // STEP 2: Registration Form
+            <div className="p-8 bg-white">
+              <div className="mb-6 flex items-center justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    {userType === 'provider' ? 'Create Provider Account' : 'Complete Your Profile'}
+                  </h2>
+                  <p className="text-[#3B82F6] font-medium text-sm mt-1">
+                    Tell us about yourself
+                  </p>
                 </div>
-                {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                  <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                    <XCircle className="w-3 h-3" />
-                    Passwords do not match
-                  </p>
-                )}
-                {formData.confirmPassword && formData.password === formData.confirmPassword && formData.password && (
-                  <p className="mt-1 text-xs text-green-500 flex items-center gap-1">
-                    <CheckCircle className="w-3 h-3" />
-                    Passwords match
-                  </p>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setStep(0)}
+                  aria-label="Go back to role selection"
+                  className="text-gray-400 hover:text-[#3B82F6] transition-colors text-2xl font-bold"
+                >
+                  ✕
+                </button>
               </div>
 
-              {/* Terms and Conditions */}
-              <label className="flex items-start gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={formData.agreeTerms}
-                  onChange={(e) => setFormData({ ...formData, agreeTerms: e.target.checked })}
-                  className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 mt-0.5"
-                />
-                <span className="text-xs text-gray-600">
-                  I agree to the{' '}
-                  <Link href="/terms" className="text-blue-600 hover:text-blue-700">
-                    Terms of Service
-                  </Link>
-                  {' '}and{' '}
-                  <Link href="/privacy" className="text-blue-600 hover:text-blue-700">
-                    Privacy Policy
-                  </Link>
-                </span>
-              </label>
+              {registerError && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm font-medium">
+                  {registerError}
+                </div>
+              )}
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-2.5 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-2 text-sm"
-              >
-                {isLoading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Creating account...
-                  </>
-                ) : (
-                  <>
-                    Create Account
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </form>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                {/* Full Name */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Full Name *
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#3B82F6]" />
+                    <Input
+                      type="text"
+                      value={formData.fullName}
+                      onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                      className="w-full border border-gray-300 bg-gray-50 rounded-lg pl-10 pr-4 py-2.5 text-gray-900 placeholder:text-gray-500 transition-all focus:outline-none focus:border-[#3B82F6] focus:ring-3 focus:ring-[#3B82F6]/20"
+                      placeholder="Enter your full name"
+                      required
+                    />
+                  </div>
+                </div>
 
-            {/* Divider */}
-            <div className="relative my-5">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200"></div>
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-white text-gray-500">Or sign up with</span>
-              </div>
+                {/* Email */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Email Address *
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#3B82F6]" />
+                    <Input
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="w-full border border-gray-300 bg-gray-50 rounded-lg pl-10 pr-4 py-2.5 text-gray-900 placeholder:text-gray-500 transition-all focus:outline-none focus:border-[#3B82F6] focus:ring-3 focus:ring-[#3B82F6]/20"
+                      placeholder="Enter your email"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Password */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Password *
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#3B82F6]" />
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      value={formData.password}
+                      onChange={handlePasswordChange}
+                      className="w-full border border-gray-300 bg-gray-50 rounded-lg pl-10 pr-10 py-2.5 text-gray-900 placeholder:text-gray-500 transition-all focus:outline-none focus:border-[#3B82F6] focus:ring-3 focus:ring-[#3B82F6]/20"
+                      placeholder="Enter your password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[#3B82F6] hover:text-[#2563EB] transition-colors font-bold"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+
+                  {/* Password Strength Indicator */}
+                  {formData.password && (
+                    <div className="mt-2 space-y-1">
+                      <div className="flex gap-1">
+                        <div className={`h-2 flex-1 rounded-full ${passwordStrength >= 1 ? getStrengthColor() : 'bg-gray-200'}`} />
+                        <div className={`h-2 flex-1 rounded-full ${passwordStrength >= 2 ? getStrengthColor() : 'bg-gray-200'}`} />
+                        <div className={`h-2 flex-1 rounded-full ${passwordStrength >= 3 ? getStrengthColor() : 'bg-gray-200'}`} />
+                        <div className={`h-2 flex-1 rounded-full ${passwordStrength >= 4 ? getStrengthColor() : 'bg-gray-200'}`} />
+                        <div className={`h-2 flex-1 rounded-full ${passwordStrength >= 5 ? getStrengthColor() : 'bg-gray-200'}`} />
+                      </div>
+                      <p className={`text-xs font-bold ${passwordStrength <= 2 ? 'text-red-600' : passwordStrength <= 3 ? 'text-amber-600' : 'text-[#3B82F6]'}`}>
+                        Password strength: {getStrengthText()}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Confirm Password */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Confirm Password *
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#3B82F6]" />
+                    <Input
+                      type={showConfirmPassword ? "text" : "password"}
+                      value={formData.confirmPassword}
+                      onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                      className="w-full border border-gray-300 bg-gray-50 rounded-lg pl-10 pr-10 py-2.5 text-gray-900 placeholder:text-gray-500 transition-all focus:outline-none focus:border-[#3B82F6] focus:ring-3 focus:ring-[#3B82F6]/20"
+                      placeholder="Confirm your password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[#3B82F6] hover:text-[#2563EB] transition-colors font-bold"
+                    >
+                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {formData.confirmPassword && formData.password !== formData.confirmPassword && (
+                    <p className="mt-1 text-xs text-red-600 font-bold flex items-center gap-1">
+                      <XCircle className="w-4 h-4" />
+                      Passwords do not match
+                    </p>
+                  )}
+                  {formData.confirmPassword && formData.password === formData.confirmPassword && formData.password && (
+                    <p className="mt-1 text-xs text-[#3B82F6] font-bold flex items-center gap-1">
+                      <CheckCircle className="w-4 h-4" />
+                      Passwords match
+                    </p>
+                  )}
+                </div>
+
+                {/* Terms and Conditions */}
+                <label className="flex items-start gap-2 cursor-pointer mt-4">
+                  <input
+                    type="checkbox"
+                    checked={formData.agreeTerms}
+                    onChange={(e) => setFormData({ ...formData, agreeTerms: e.target.checked })}
+                    className="w-4 h-4 rounded border-2 border-[#93C5FD] bg-white cursor-pointer accent-[#3B82F6] mt-0.5"
+                  />
+                  <span className="text-sm text-gray-700 font-medium">
+                    I agree to the{' '}
+                    <Link href="/terms" className="text-[#3B82F6] hover:text-[#2563EB] font-bold transition-colors">
+                      Terms of Service
+                    </Link>
+                    {' '}and{' '}
+                    <Link href="/privacy" className="text-[#3B82F6] hover:text-[#2563EB] font-bold transition-colors">
+                      Privacy Policy
+                    </Link>
+                  </span>
+                </label>
+
+                {/* Submit Button */}
+                <Button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full bg-[#3B82F6] hover:bg-[#2563EB] text-white font-medium py-2.5 rounded-lg transition-colors mt-6"
+                >
+                  {isLoading ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                      {userType === 'provider' ? 'Creating account...' : 'Creating account...'}
+                    </>
+                  ) : (
+                    <>
+                      {userType === 'provider' ? 'Proceed to Onboarding' : 'Create Client Account'}
+                      <ArrowRight className="w-5 h-5 ml-2" />
+                    </>
+                  )}
+                </Button>
+              </form>
+
+              <p className="text-center text-xs text-gray-600 mt-6">
+                Already have an account?{' '}
+                <Link href="/login" className="text-[#3B82F6] hover:text-[#2563EB] font-bold transition-colors">
+                  Sign in
+                </Link>
+              </p>
             </div>
-
-            {/* Social Signup */}
-            <div className="grid grid-cols-2 gap-3">
-              <button className="flex items-center justify-center gap-2 px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-sm">
-                <svg className="w-4 h-4" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                </svg>
-                Google
-              </button>
-              <button className="flex items-center justify-center gap-2 px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-sm">
-                <svg className="w-4 h-4" fill="#1877F2" viewBox="0 0 24 24">
-                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                </svg>
-                Facebook
-              </button>
-            </div>
-
-            {/* Login Link */}
-            <p className="text-center mt-5 text-sm text-gray-600">
-              Already have an account?{' '}
-              <Link href="/login" className="text-blue-600 hover:text-blue-700 font-semibold">
-                Sign in
-              </Link>
-            </p>
-          </div>
-        </div>
+          )}
+        </Card>
       </div>
     </div>
   )
